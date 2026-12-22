@@ -20,6 +20,12 @@ The New York and Atlanta charts show the national ABI score as a blue line over 
 
 AIA publishes regional scores as three-month averages and the national score for a single month. The line therefore moves more than the bars, and a note under each chart says so.
 
+### The previous two years
+
+The Nationwide chart compares each month with the same month one year earlier (solid blue line) and two years earlier (dashed brown line). Both are read from `abi_history_national.json` and move forward on their own as new scores are added. A month with no score leaves a gap.
+
+Scores for Dec 2023 to Nov 2025 are the ones AIA first published, and each has a `source` link in that file. AIA sometimes revises past scores, and later revisions are not shown.
+
 ## Report format
 
 A report goes to the Atlanta page if its file name or first line contains "Atlanta", such as `atlanta_aec_report_2026-12-22.txt`. It goes to the Nationwide page if either contains "National" or "Nationwide", such as `national_aec_report_2026-12-22.txt`. Any other report goes to the New York page. Sections can use either bracket tags or bold headings:
@@ -80,7 +86,7 @@ gui_utils.py                           Approval dialog (customtkinter, follows t
 verify_push.py                         Push confirmation dialog
 abi_history.json                       ABI Northeast readings by month
 abi_history_atlanta.json               ABI South readings by month
-abi_history_national.json              ABI National readings by month, also drawn as the line on the city charts
+abi_history_national.json              ABI National readings by month, also drawn as the lines on all three charts
 archive/                               Processed reports
 ```
 
