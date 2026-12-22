@@ -14,8 +14,14 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INCOMING_DIR = os.path.join(BASE_DIR, 'incoming_reports')
 ARCHIVE_DIR = os.path.join(BASE_DIR, 'archive')
 
-# One page per city. 'region' is the ABI region the city belongs to.
+# One page per tab. 'region' is the ABI region the page reports.
+# National comes first so its new score is saved before the city charts draw it.
 CITIES = {
+    'National': {
+        'page': os.path.join(BASE_DIR, 'national.html'),
+        'abi_history': os.path.join(BASE_DIR, 'abi_history_national.json'),
+        'region': 'National',
+    },
     'New York': {
         'page': os.path.join(BASE_DIR, 'index.html'),
         'abi_history': os.path.join(BASE_DIR, 'abi_history.json'),
@@ -28,20 +34,25 @@ CITIES = {
     },
 }
 
+REGIONS = '|'.join(city['region'] for city in CITIES.values())
+
 def city_of_report(file_path):
-    """Atlanta if the file name or the report's first line says so, otherwise New York."""
+    """Atlanta or National if the file name or the report's first line says so, otherwise New York."""
     with open(file_path, 'r', encoding='utf-8') as f:
         first_line = f.readline()
-    if 'atlanta' in (os.path.basename(file_path) + first_line).lower():
+    name = f'{os.path.basename(file_path)} {first_line}'.lower()
+    if 'atlanta' in name:
         return 'Atlanta'
+    if re.search(r'(?<![a-z])(?:national|nationwide)', name):
+        return 'National'
     return 'New York'
 
 def get_latest_reports():
-    """Return the newest pending report for each city, as {city name: file path}."""
+    """Return the newest pending report for each page, as {city name: file path}."""
     latest = {}
     for path in sorted(glob.glob(os.path.join(INCOMING_DIR, '*.txt')), key=os.path.getmtime):
         latest[city_of_report(path)] = path
-    return latest
+    return {name: latest[name] for name in CITIES if name in latest}
 
 def parse_report(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
@@ -52,7 +63,7 @@ def parse_report(file_path):
     # Headers regex patterns
     # Support both [HEADER] and **Header** formats
     h_filings = r'(?:\[FILINGS\]|\*\*Filings & Permits\*\*)'
-    h_abi = r'(?:\[ABI\]|\*\*ABI \((?:Northeast|South)\)\*\*)'
+    h_abi = rf'(?:\[ABI\]|\*\*ABI \((?:{REGIONS})\)\*\*)'
     h_rates = r'(?:\[RATES\]|\*\*Rates & Incentives\*\*)'
     h_takeaways = r'(?:\[TAKEAWAYS\]|\*\*Key Takeaways\*\*)'
     
@@ -94,7 +105,7 @@ def format_content_to_html(text):
                 in_list = True
             clean_line = line.lstrip('•- ').strip()
             # Bolt specific key phrases
-            clean_line = re.sub(r'(ABI (?:Northeast|South) — \d+\.\d+)', r'<strong>\1</strong>', clean_line)
+            clean_line = re.sub(rf'(ABI (?:{REGIONS}) — \d+\.\d+)', r'<strong>\1</strong>', clean_line)
             html_lines.append(f'<li>{clean_line}</li>')
         else:
             if in_list:
@@ -142,12 +153,15 @@ def update_abi_history(abi_section_text, city):
 
     return history
 
-def last_months(history, count=12):
-    """Return the last `count` calendar months; a month with no reading has value None."""
+def last_months(history, count=12, through=0):
+    """
+    Return the last `count` calendar months, ending at the newest reading or at
+    month index `through` if that is later. A month with no reading has value None.
+    """
     if not history:
         return []
     by_month = {month_index(e): e for e in history}
-    end = max(by_month)
+    end = max(max(by_month), through)
     return [
         by_month.get(i, {"month": MONTHS[i % 12], "year": str(i // 12), "value": None})
         for i in range(end - count + 1, end + 1)
@@ -159,90 +173,96 @@ def load_abi_history(history_file):
     with open(history_file, 'r') as f:
         return json.load(f)
 
-def generate_abi_chart_html(history):
-    if not history:
+def national_line_html(months, national, y_pct):
+    """
+    Draw the national score over the bars. The SVG covers the columns exactly:
+    each month is 1 unit wide and the height is 100 units. A month with no
+    national reading leaves a gap in the line.
+    """
+    path, dots, readings = [], [], []
+    pen = 'M'
+    for i, month in enumerate(months):
+        value = national.get(month_index(month))
+        if value is None:
+            pen = 'M'
+            continue
+        x, y = i + 0.5, round(100 - y_pct(value), 2)
+        path.append(f'{pen}{x} {y}')
+        pen = 'L'
+        reading = f"{month['month']} {month['year']}: {value}"
+        readings.append(reading)
+        dots.append(f'<path class="national-dot" d="M{x} {y}h0"><title>National, {reading}</title></path>')
+    if not readings:
+        return ''
+    return (f'<svg class="national-line" viewBox="0 0 {len(months)} 100" preserveAspectRatio="none" '
+            f'role="img" aria-label="National score. {", ".join(readings)}">'
+            f'<path d="{" ".join(path)}"/>{"".join(dots)}</svg>')
+
+def generate_abi_chart_html(city):
+    """Bars for the page's own region, plus the national line on the city pages."""
+    national = {}
+    if city is not CITIES['National']:
+        national = {month_index(e): e['value'] for e in load_abi_history(CITIES['National']['abi_history'])}
+
+    # Run through the newest national month, even if the region has no reading for it yet
+    months = last_months(load_abi_history(city['abi_history']), through=max(national, default=0))
+    if not months:
         return ""
 
-    # Chart Configuration
     # Centered on 50. Widens past 40-60 when a reading would not fit.
-    max_diff = max((abs(e['value'] - 50) for e in history if e['value'] is not None), default=0)
+    values = [e['value'] for e in months] + [national.get(month_index(e)) for e in months]
+    max_diff = max(abs(v - 50) for v in values if v is not None)
     half_range = max(10, math.ceil(max_diff * 1.25 / 5) * 5)
-    min_y = 50 - half_range
-    max_y = 50 + half_range
-    range_y = max_y - min_y
-    baseline_y = 50
-    # Calculate baseline position percentage (from bottom)
-    baseline_pct = ((baseline_y - min_y) / range_y) * 100
 
-    html_parts = ['<div class="abi-chart-container">']
-    html_parts.append(f'<div class="chart-baseline" style="bottom: {baseline_pct}%;"></div>')
+    def y_pct(value):
+        """Height of a score in the chart, as a percentage from the bottom."""
+        return round((value - 50 + half_range) / (2 * half_range) * 100, 2)
 
-    for i, entry in enumerate(history):
+    html_parts = ['<div class="abi-chart-container"><div class="chart-baseline" style="bottom: 50%;"></div>']
+
+    for i, entry in enumerate(months):
         val = entry['value']
-        # Use 'month' for the chart label,fallback to 'date' for backward compatibility if needed (though we migrated)
-        label = entry.get('month', entry.get('date', ''))
+        label = entry['month']
         # Show the year above the first month and above each January
         if i == 0 or label == 'JAN':
             label = f"{entry['year']}<br>{label}"
-        
+
+        # Scores sit above the bar and the national line
+        top = max(y_pct(v) for v in (val, 50, national.get(month_index(entry))) if v is not None)
+
         if val is None:
-            html_parts.append(f'''
-        <div class="chart-column">
-            <div class="chart-value" style="bottom: 50%; margin-bottom: 5px;">N/A</div>
-            <div class="chart-label">{label}</div>
-        </div>
-        ''')
-            continue
-
-        # Calculate height and position
-        is_positive = val >= baseline_y
-        
-        # Distance from baseline
-        diff = abs(val - baseline_y)
-        height_pct = (diff / range_y) * 100
-        
-        # If positive, bottom is baseline. If negative, top is baseline (bottom is baseline - height)
-        # Actually easier: use bottom position relative to scale
-        
-        if is_positive:
-            bottom_pos = baseline_pct
-            bar_class = "hatch-green"
-            val_pos_style = f"bottom: {height_pct + 5}%;"
+            mark = f'<div class="chart-value" style="bottom: {top}%;">N/A</div>'
         else:
-            bottom_pos = baseline_pct - height_pct
-            bar_class = "hatch-red"
-            val_pos_style = f"top: {height_pct + 5}%;" # Inside/below bar? 
-            # For negative bars growing down, let's position:
-            # bottom = (val - min_y) / range * 100
-            
-        # Simplified positioning:
-        bar_bottom_pct = ((val - min_y) / range_y) * 100
-        bar_height_pct = height_pct
-        
-        # Correct logic for absolute bars:
-        # If val > 50: bottom = 50%, height = (val-50)%
-        # If val < 50: top = 50% (from bottom), or bottom = val%, height = (50-val)%
-        
-        if is_positive:
-            style = f"bottom: {baseline_pct}%; height: {height_pct}%;"
-            val_html = f'<div class="chart-value" style="bottom: 100%; margin-bottom: 5px;">{val}</div>'
-        else:
-             # For negative, bar starts at val and goes up to baseline
-             style = f"bottom: {((val - min_y)/range_y)*100}%; height: {height_pct}%;"
-             val_html = f'<div class="chart-value" style="top: 100%; margin-top: 5px;">{val}</div>'
+            # Bars grow from the 50 line
+            bar_class = 'hatch-green' if val >= 50 else 'hatch-red'
+            height = round(abs(y_pct(val) - 50), 2)
+            mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(val), 50)}%; height: {height}%;"></div>
+            <div class="chart-value" style="bottom: {top}%;">{val}</div>'''
 
-        col_html = f'''
+        html_parts.append(f'''
         <div class="chart-column">
-            <div class="chart-bar {bar_class}" style="{style}">
-                {val_html}
-            </div>
+            {mark}
             <div class="chart-label">{label}</div>
-        </div>
-        '''
-        html_parts.append(col_html)
+        </div>''')
 
-    html_parts.append('</div>')
-    return "".join(html_parts)
+    line = national_line_html(months, national, y_pct)
+    html_parts.append(f'{line}</div>')
+    if line:
+        html_parts.append(f'''
+        <div class="chart-legend">
+            <span><i class="legend-bar"></i>{city['region']}, 3-month average</span>
+            <span><i class="legend-line"></i>National, single month</span>
+        </div>''')
+    return f'<!-- ABI chart -->{"".join(html_parts)}<!-- End ABI chart -->'
+
+def redraw_chart(city):
+    """Redraw a page's chart from the saved scores, leaving the rest of the page alone."""
+    with open(city['page'], 'r', encoding='utf-8') as f:
+        html = f.read()
+    chart_html = generate_abi_chart_html(city)
+    html = re.sub(r'<!-- ABI chart -->.*?<!-- End ABI chart -->', lambda _: chart_html, html, flags=re.DOTALL)
+    with open(city['page'], 'w', encoding='utf-8') as f:
+        f.write(html)
 
 def update_html(sections, city, report_date_str=None):
     region = city['region']
@@ -253,7 +273,7 @@ def update_html(sections, city, report_date_str=None):
     abi_history = update_abi_history(sections['abi'], city)
     
     # Visualize only the last 12 months from the full history
-    chart_html = generate_abi_chart_html(last_months(abi_history))
+    chart_html = generate_abi_chart_html(city)
     
     # Clean ABI text - Remove the specific data line that is now in the chart
     # Matches any line containing "ABI <region>" and a number
@@ -283,6 +303,8 @@ def update_html(sections, city, report_date_str=None):
 
     # Append Chart Explainer
     explainer_text = "Note: ABI is a diffusion index where 50 indicates stable conditions, >50 indicates growth, and <50 indicates contraction."
+    if city is not CITIES['National']:
+        explainer_text += " AIA publishes regional scores as three-month averages and the national score for a single month, so the national line moves more."
     full_abi_content += f'<p class="chart-explainer">{explainer_text}</p>'
     
     # Construct Full ABI Section HTML
@@ -367,7 +389,7 @@ def archive_report(report_file):
     print(f"Moved {filename} to archive/.")
 
 def main():
-    parser = argparse.ArgumentParser(description="Publish the newest report for each city in incoming_reports/.")
+    parser = argparse.ArgumentParser(description="Publish the newest report for each page in incoming_reports/.")
     parser.add_argument('--no-push', action='store_true',
                         help="update the pages and archive the reports, but leave git alone")
     args = parser.parse_args()
@@ -396,8 +418,14 @@ def main():
                     pass
 
             update_html(sections, CITIES[city_name], report_date_str)
+
+        # A new national score also belongs on the charts of cities with no new report
+        if 'National' in latest_files:
+            for city_name, city in CITIES.items():
+                if city_name not in latest_files:
+                    redraw_chart(city)
         
-        # Git operations: one commit covers every city updated above
+        # Git operations: one commit covers every page updated above
         if args.no_push or git_deploy():
             # Archive files ONLY if deployment succeeded (or was skipped on purpose)
             for report_file in latest_files.values():

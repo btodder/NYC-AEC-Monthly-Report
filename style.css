@@ -4,6 +4,7 @@
     --text-color: #000000;
     --accent-color: #ff3300;
     /* Swiss Red */
+    --national-color: #0b3d91;
     --line-weight: 2px;
 
     /* Rhythm & Spacing */
@@ -37,7 +38,7 @@ body {
     grid-gap: var(--spacing-unit);
 }
 
-/* City tabs */
+/* Page tabs */
 .city-tabs {
     grid-column: 1 / -1;
     display: flex;
@@ -99,6 +100,11 @@ h1 {
     #report-month {
         font-size: clamp(1.5rem, 8vw, 4rem);
         letter-spacing: -1px;
+    }
+
+    .city-tabs {
+        gap: 1rem;
+        font-size: clamp(0.75rem, 4vw, 1rem);
     }
 }
 
@@ -301,16 +307,77 @@ footer #last-updated {
 
 .chart-value {
     position: absolute;
+    z-index: 4;
+    margin-bottom: 5px;
+    /* Keeps a score readable where the national line passes behind it */
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 2px #fff;
     font-size: 0.75rem;
     font-weight: bold;
     width: 100%;
     text-align: center;
 }
 
+/* National score drawn over the bars. Side offsets match the chart's padding. */
+.national-line {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    width: calc(100% - 2rem);
+    height: calc(100% - 2rem);
+    overflow: visible;
+    z-index: 3;
+}
+
+.national-line path {
+    fill: none;
+    stroke: var(--national-color);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.national-line .national-dot {
+    stroke-width: 7px;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--spacing-unit);
+    width: 100%;
+    margin-top: -1.25rem;
+    font-size: 0.75rem;
+}
+
+.chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.legend-bar {
+    width: 12px;
+    height: 12px;
+    background: #ffcccc;
+    border: 1px solid #f44336;
+}
+
+.legend-line {
+    width: 20px;
+    height: 2px;
+    background: var(--national-color);
+}
+
 /* Narrow chart (phones, small tablets): twelve columns need smaller type and less padding */
 @container (max-width: 440px) {
     .abi-chart-container {
         padding: 1rem 0.25rem;
+    }
+
+    .national-line {
+        left: 0.25rem;
+        width: calc(100% - 0.5rem);
     }
 
     .chart-label,
