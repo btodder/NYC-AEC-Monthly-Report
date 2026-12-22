@@ -142,7 +142,7 @@ def update_abi_history(abi_section_text, city):
 
     return history
 
-def last_months(history, count=4):
+def last_months(history, count=12):
     """Return the last `count` calendar months; a month with no reading has value None."""
     if not history:
         return []
@@ -177,10 +177,13 @@ def generate_abi_chart_html(history):
     html_parts = ['<div class="abi-chart-container">']
     html_parts.append(f'<div class="chart-baseline" style="bottom: {baseline_pct}%;"></div>')
 
-    for entry in history:
+    for i, entry in enumerate(history):
         val = entry['value']
         # Use 'month' for the chart label,fallback to 'date' for backward compatibility if needed (though we migrated)
         label = entry.get('month', entry.get('date', ''))
+        # Show the year above the first month and above each January
+        if i == 0 or label == 'JAN':
+            label = f"{entry['year']}<br>{label}"
         
         if val is None:
             html_parts.append(f'''
@@ -249,7 +252,7 @@ def update_html(sections, city, report_date_str=None):
     # ABI Chart Injection
     abi_history = update_abi_history(sections['abi'], city)
     
-    # Visualize only the last 4 months from the full history
+    # Visualize only the last 12 months from the full history
     chart_html = generate_abi_chart_html(last_months(abi_history))
     
     # Clean ABI text - Remove the specific data line that is now in the chart

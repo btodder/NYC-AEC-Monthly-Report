@@ -1,5 +1,40 @@
 [
     {
+        "month": "DEC",
+        "year": "2025",
+        "value": 47.7
+    },
+    {
+        "month": "JAN",
+        "year": "2026",
+        "value": 50.2
+    },
+    {
+        "month": "FEB",
+        "year": "2026",
+        "value": 50.0
+    },
+    {
+        "month": "MAR",
+        "year": "2026",
+        "value": 48.5
+    },
+    {
+        "month": "APR",
+        "year": "2026",
+        "value": 47.7
+    },
+    {
+        "month": "MAY",
+        "year": "2026",
+        "value": 49.6
+    },
+    {
+        "month": "JUN",
+        "year": "2026",
+        "value": 49.5
+    },
+    {
         "month": "JUL",
         "year": "2026",
         "value": 48.7

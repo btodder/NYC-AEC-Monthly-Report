@@ -212,6 +212,7 @@ footer #last-updated {
    ========================================= */
 
 #abi-content {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     gap: 2rem;
@@ -228,14 +229,13 @@ footer #last-updated {
     justify-content: space-between;
     align-items: flex-end;
     height: 200px;
-    width: 30%;
-    min-width: 250px;
+    width: 100%;
     position: relative;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     border: 1px solid #000;
     padding: 1rem;
     background: transparent;
-    margin-top: 20px;
+    margin-top: 36px;
 }
 
 .chart-baseline {
@@ -253,12 +253,14 @@ footer #last-updated {
     align-items: center;
     justify-content: flex-end;
     height: 100%;
-    width: 20%;
+    flex: 1;
+    min-width: 0;
     position: relative;
 }
 
 .chart-bar {
-    width: 26px;
+    width: 60%;
+    max-width: 26px;
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
@@ -301,6 +303,26 @@ footer #last-updated {
     font-weight: bold;
     width: 100%;
     text-align: center;
+}
+
+/* Narrow chart (phones, small tablets): twelve columns need smaller type and less padding */
+@container (max-width: 440px) {
+    .abi-chart-container {
+        padding: 1rem 0.25rem;
+    }
+
+    .chart-label,
+    .chart-value {
+        font-size: 0.5625rem;
+    }
+}
+
+@container (max-width: 280px) {
+    .chart-label,
+    .chart-value {
+        font-size: 0.5rem;
+        letter-spacing: -0.3px;
+    }
 }
 
 .chart-explainer {
