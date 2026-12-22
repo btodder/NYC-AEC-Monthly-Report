@@ -6,12 +6,12 @@ A static news site summarizing the architecture, engineering, and construction (
 
 ## Report sections
 
-Each monthly report has four sections:
+Each page shows four sections, in this order:
 
+- **Key Takeaways**
 - **Filings & Permits**: new-building filings, proposed units, and completions for New York; Census Bureau housing permits for metro Atlanta
 - **ABI (Northeast)** or **ABI (South)**: the AIA Architecture Billings Index for the city's region, tracked in `abi_history.json` (New York) or `abi_history_atlanta.json` and charted on the site. The script calculates the trend line itself.
 - **Rates & Incentives**: financing rates and incentive programs
-- **Key Takeaways**
 
 ## Report format
 
@@ -37,7 +37,7 @@ For Atlanta, write `ABI South` in place of `ABI Northeast`.
 
 The ABI line must name the month the reading covers, which is usually the month before the report. The chart and trend use that month.
 
-Lines starting with `-` or `•` become bullet lists. A missing section shows "No data provided." Past reports in `archive/` are working examples.
+Lines starting with `-` or `•` become bullet lists. The sections can come in any order in the file; the page order is fixed. A missing section shows "No data provided." Past reports in `archive/` are working examples.
 
 ## Publishing a new report
 

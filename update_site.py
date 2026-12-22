@@ -287,9 +287,9 @@ def update_html(sections, city, report_date_str=None):
     
     # Construct Full ABI Section HTML
     abi_section_html = f'''
-        <!-- Section 2: ABI ({region}) -->
+        <!-- Section 3: ABI ({region}) -->
         <section class="abi">
-            <h2>02. ABI ({region})</h2>
+            <h2>03. ABI ({region})</h2>
             <div id="abi-content" class="content-block">{full_abi_content}</div>
         </section>
         '''
@@ -303,9 +303,9 @@ def update_html(sections, city, report_date_str=None):
     html = replace_section(html, 'filings-content', format_content_to_html(sections['filings']))
     
     # Robust Replacement for ABI Section
-    # Matches everything from <!-- Section 2: ... --> to just before <!-- Section 3: ... -->
+    # Matches everything from <!-- Section 3: ... --> to just before <!-- Section 4: ... -->
     # This ensures we replace the ENTIRE block structure, avoiding nested div issues
-    abi_pattern = rf'(<!-- Section 2: ABI \({region}\) -->.*?)(?=<!-- Section 3:)'
+    abi_pattern = rf'(<!-- Section 3: ABI \({region}\) -->.*?)(?=<!-- Section 4:)'
     html = re.sub(abi_pattern, abi_section_html.strip() + '\n\n        ', html, flags=re.DOTALL)
     
     html = replace_section(html, 'rates-content', format_content_to_html(sections['rates']))
