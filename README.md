@@ -24,7 +24,7 @@ NYC AEC Monthly Activity Report — Feb 2026
 - bullet or paragraph text
 
 [ABI]                (or **ABI (Northeast)**)
-- ABI Northeast — 45.1
+- ABI Northeast — 45.1 (Jan 2026)
 
 [RATES]              (or **Rates & Incentives**)
 ...
@@ -32,6 +32,8 @@ NYC AEC Monthly Activity Report — Feb 2026
 [TAKEAWAYS]          (or **Key Takeaways**)
 ...
 ```
+
+The ABI line must name the month the reading covers, which is usually the month before the report. The chart and trend use that month.
 
 Lines starting with `-` or `•` become bullet lists. A missing section shows "No data provided." Past reports in `archive/` are working examples.
 
@@ -45,9 +47,11 @@ Lines starting with `-` or `•` become bullet lists. A missing section shows "N
 3. The script:
    - picks the newest `.txt` in `incoming_reports/` and parses it
    - updates the matching sections in `index.html` and the "Last Updated" date
-   - adds the ABI value to `abi_history.json` and redraws the chart with the last four readings and month-over-month change
+   - adds the ABI value to `abi_history.json` and redraws the chart with the last four months (a month with no reading shows N/A) and the change since the previous reading
    - opens an approval dialog where you can edit the commit message, then commits and pushes. **Cancel** aborts without pushing.
    - moves the report to `archive/`, but only if the push succeeded
+
+To update the page and archive the report without committing or pushing, run `python update_site.py --no-push`. The monthly automation uses this, then opens a pull request; merging it publishes the report.
 
 `verify_push.py` shows the same approval dialog for a manual `git push`. It can be wired up as a pre-push hook.
 
