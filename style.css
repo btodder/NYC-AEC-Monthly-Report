@@ -309,6 +309,8 @@ footer #last-updated {
     position: absolute;
     z-index: 4;
     margin-bottom: 5px;
+    /* Keeps a score readable where the national line passes behind it */
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 2px #fff;
     font-size: 0.75rem;
     font-weight: bold;
     width: 100%;

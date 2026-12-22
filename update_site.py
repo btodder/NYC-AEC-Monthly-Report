@@ -226,12 +226,12 @@ def generate_abi_chart_html(city):
         if val is None:
             mark = '<div class="chart-value" style="bottom: 50%;">N/A</div>'
         else:
-            # Bars grow from the 50 line. The score sits above the bar, clear of the national line.
+            # Bars grow from the 50 line. The score sits above the bar and the national line.
             bar_class = 'hatch-green' if val >= 50 else 'hatch-red'
             height = round(abs(y_pct(val) - 50), 2)
-            mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(val), 50)}%; height: {height}%;">
-                <div class="chart-value" style="bottom: 100%;">{val}</div>
-            </div>'''
+            top = max(y_pct(v) for v in (val, 50, national.get(month_index(entry))) if v is not None)
+            mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(val), 50)}%; height: {height}%;"></div>
+            <div class="chart-value" style="bottom: {top}%;">{val}</div>'''
 
         html_parts.append(f'''
         <div class="chart-column">
