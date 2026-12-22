@@ -18,3 +18,11 @@ NYC AEC Monthly Activity Report — Dec 22, 2026
 • New building filings recovered from 387 in Q2 to 515 in Q3 but remain 9% below the quarterly average since 2008
 • 47 buildings proposed exactly 99 units, together nearly a third of all multifamily units filed in Q3; 485-x wage requirements begin at 100 units
 • Northeast architecture billings are shrinking more slowly, up from a 2026 low of 39.1 in September, while the Fed's December increase raises borrowing costs
+
+[SOURCES]
+• Filings — [Q3 2026 New Building Construction Pipeline Report](https://www.rebny.com/reports/q3-2026-new-building-construction-pipeline-report/) (REBNY)
+• 99-unit buildings — [99-Unit Buildings Accounted for a Third of Proposed NYC Multifamily Projects in Q3](https://commercialobserver.com/2026/11/99-units-nyc-multifamily-apartments-rebny/) (REBNY, via Commercial Observer)
+• ABI Northeast — [November Architecture Billings Index](https://www.archpaper.com/2026/12/november-billings-index/) (AIA, via The Architect's Newspaper)
+• National line and earlier months — [ABI November 2026](https://www.aia.org/resource-center/abi-november-2026-architecture-firm-billings-decline-modestly-slower-pace) (AIA). Regional scores are shown as first published, so AIA's own charts may differ slightly
+• Fed rate — [Open Market Operations: target federal funds rate](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (Federal Reserve)
+• 485-x — [Applications Pursuant to RPTL §485-x](https://rules.cityofnewyork.us/rule/proposed-amendment-of-rules-relating-to-applications-pursuant-to-rptl-%C2%A7485-x/) (HPD)
