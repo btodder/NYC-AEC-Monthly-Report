@@ -49,7 +49,7 @@ Lines starting with `-` or `•` become bullet lists. A missing section shows "N
 3. The script:
    - picks the newest `.txt` for each city in `incoming_reports/` and parses it
    - updates the matching sections in `index.html` or `atlanta.html` and the "Last Updated" date
-   - adds the ABI value to that city's history file and redraws the chart with the last four months (a month with no reading shows N/A) and the change since the previous reading
+   - adds the ABI value to that city's history file and redraws the chart with the last twelve months (a month with no reading shows N/A) and the change since the previous reading
    - opens an approval dialog where you can edit the commit message, then commits and pushes. **Cancel** aborts without pushing.
    - moves the reports to `archive/`, but only if the push succeeded
 
