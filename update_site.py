@@ -1,6 +1,7 @@
 import argparse
 import os
 import glob
+import html as html_lib
 import re
 import shutil
 import subprocess
@@ -66,19 +67,23 @@ def parse_report(file_path):
     h_abi = rf'(?:\[ABI\]|\*\*ABI \((?:{REGIONS})\)\*\*)'
     h_rates = r'(?:\[RATES\]|\*\*Rates & Incentives\*\*)'
     h_takeaways = r'(?:\[TAKEAWAYS\]|\*\*Key Takeaways\*\*)'
+    h_sources = r'(?:\[SOURCES\]|\*\*Sources\*\*)'
     
     # Lookahead for any header or end of string
-    any_header = f'(?:{h_filings}|{h_abi}|{h_rates}|{h_takeaways}|$)'
+    any_header = f'(?:{h_filings}|{h_abi}|{h_rates}|{h_takeaways}|{h_sources}|$)'
 
     filings_match = re.search(rf'{h_filings}\s*(.*?)\s*(?={any_header})', content, re.DOTALL | re.IGNORECASE)
     abi_match = re.search(rf'{h_abi}\s*(.*?)\s*(?={any_header})', content, re.DOTALL | re.IGNORECASE)
     rates_match = re.search(rf'{h_rates}\s*(.*?)\s*(?={any_header})', content, re.DOTALL | re.IGNORECASE)
     takeaways_match = re.search(rf'{h_takeaways}\s*(.*?)\s*(?={any_header})', content, re.DOTALL | re.IGNORECASE)
 
+    sources_match = re.search(rf'{h_sources}\s*(.*?)\s*(?={any_header})', content, re.DOTALL | re.IGNORECASE)
+
     sections['filings'] = filings_match.group(1).strip() if filings_match else "No data provided."
     sections['abi'] = abi_match.group(1).strip() if abi_match else "No data provided."
     sections['rates'] = rates_match.group(1).strip() if rates_match else "No data provided."
     sections['takeaways'] = takeaways_match.group(1).strip() if takeaways_match else "No data provided."
+    sections['sources'] = sources_match.group(1).strip() if sources_match else "No sources listed for this report."
     
     # Extract Title (First line)
     title_match = re.search(r'^(.*)', content)
@@ -117,6 +122,12 @@ def format_content_to_html(text):
         html_lines.append('</ul>')
         
     return '\n'.join(html_lines)
+
+def format_sources_to_html(text):
+    """Like the other sections, but [title](https://...) becomes a link and all other text is escaped."""
+    escaped = html_lib.escape(text)
+    linked = re.sub(r'\[([^\]]+)\]\((https?://[^\s)]+)\)', r'<a href="\2">\1</a>', escaped)
+    return format_content_to_html(linked)
 
 MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
@@ -319,8 +330,8 @@ def update_html(sections, city, report_date_str=None):
     # Function to replace content inside a div with specific ID
     def replace_section(html_content, section_id, new_html):
         pattern = f'(<div id="{section_id}"[^>]*>)(.*?)(</div>)'
-        replacement = f'\\1{new_html}\\3'
-        return re.sub(pattern, replacement, html_content, flags=re.DOTALL)
+        # A function, so backslashes in the new text are kept as they are
+        return re.sub(pattern, lambda m: m.group(1) + new_html + m.group(3), html_content, flags=re.DOTALL)
 
     html = replace_section(html, 'filings-content', format_content_to_html(sections['filings']))
     
@@ -335,6 +346,7 @@ def update_html(sections, city, report_date_str=None):
     
     html = replace_section(html, 'rates-content', format_content_to_html(sections['rates']))
     html = replace_section(html, 'takeaways-content', format_content_to_html(sections['takeaways']))
+    html = replace_section(html, 'sources-content', format_sources_to_html(sections['sources']))
 
     # Update Timestamp
     timestamp = datetime.now().strftime("%m-%d-%y")

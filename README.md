@@ -6,12 +6,13 @@ A static news site summarizing the architecture, engineering, and construction (
 
 ## Report sections
 
-Each page shows four sections, in this order:
+Each page shows five sections, in this order:
 
 - **Key Takeaways**
 - **Filings & Permits**: new-building filings, proposed units, and completions for New York; Census Bureau housing permits for metro Atlanta; Census Bureau housing permits and construction spending nationwide
 - **ABI (Northeast)**, **ABI (South)**, or **ABI (National)**: the AIA Architecture Billings Index for the page's region, tracked in that page's history file and charted on the site. The script calculates the "Trend" bullet itself.
 - **Rates & Incentives**: financing rates and incentive programs: 485-x for New York, tax allocation districts for Atlanta, federal programs nationwide
+- **Sources**: a link to the source behind each figure on the page
 
 ### The national line
 
@@ -37,13 +38,18 @@ NYC AEC Monthly Activity Report — Feb 2026
 
 [TAKEAWAYS]          (or **Key Takeaways**)
 ...
+
+[SOURCES]            (or **Sources**)
+- Filings — [Report title](https://example.com/report) (Publisher)
 ```
 
 In place of `ABI Northeast`, write `ABI South` for Atlanta and `ABI National` for the nationwide report.
 
 The ABI line must name the month the reading covers, which is usually the month before the report. The chart and trend use that month.
 
-Lines starting with `-` or `•` become bullet lists. The sections can come in any order in the file; the page order is fixed. A missing section shows "No data provided." Past reports in `archive/` are working examples.
+In the Sources section, `[title](https://...)` becomes a link. Links work only in that section. Prefer a link to the specific release over a page that changes each month. If the main data source changes, update the credit in the page's footer too.
+
+Lines starting with `-` or `•` become bullet lists. The sections can come in any order in the file; the page order is fixed. A missing section shows "No data provided.", or "No sources listed for this report." for Sources. Past reports in `archive/` are working examples.
 
 ## Publishing a new report
 

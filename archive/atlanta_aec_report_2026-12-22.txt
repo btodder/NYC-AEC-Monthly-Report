@@ -18,3 +18,10 @@ Atlanta AEC Monthly Activity Report — Dec 22, 2026
 • Metro Atlanta permitted 27,751 housing units from January through October, 4% fewer than in the same months of 2025
 • Apartments and houses are moving in opposite directions: units in buildings with five or more are up 8% for the year to date, while single-family homes are down 10%
 • Architecture billings in the South are close to stable at 48.6, up from 43.1 in September, while the Fed's December increase raises borrowing costs
+
+[SOURCES]
+• Permits — [Building Permits by Metro Area, Oct 2026](https://www.census.gov/construction/bps/msamonthly.html) (Census Bureau)
+• ABI South — [November Architecture Billings Index](https://www.archpaper.com/2026/12/november-billings-index/) (AIA, via The Architect's Newspaper)
+• National line and earlier months — [ABI November 2026](https://www.aia.org/resource-center/abi-november-2026-architecture-firm-billings-decline-modestly-slower-pace) (AIA). Regional scores are shown as first published, so AIA's own charts may differ slightly
+• Fed rate — [Open Market Operations: target federal funds rate](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (Federal Reserve)
+• Tax allocation districts — [Tax Allocation Districts](https://www.atlantapublicschools.us/about/departments/finance/tax-allocation-districts) and [review committee's 2026 annual report](https://simbli.eboardsolutions.com/Meetings/Attachment.aspx?S=36031014&AID=2086639&MID=136383) (Atlanta Public Schools)

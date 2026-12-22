@@ -135,6 +135,40 @@ section {
     }
 }
 
+/* Sources close the page across the full width */
+section.sources {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.sources li {
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+}
+
+.sources a {
+    color: inherit;
+    text-underline-offset: 2px;
+}
+
+.sources a:hover {
+    text-decoration-thickness: var(--line-weight);
+}
+
+.sources a:focus-visible {
+    outline: var(--line-weight) solid var(--text-color);
+    outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+    /* Line up with the two columns of sections above */
+    .sources ul {
+        columns: 2;
+        column-gap: calc(3 * var(--spacing-unit));
+    }
+}
+
 h2 {
     grid-column: 1 / -1;
     font-size: 1.5rem;
