@@ -1,6 +1,6 @@
 # NYC AEC Monthly Report
 
-A static news site summarizing the architecture, engineering, and construction (AEC) market in New York City and Atlanta each month. Each city has its own page, linked by the tabs at the top. A Python script turns a plain-text report into site content, updates the ABI trend chart, and publishes the result to GitHub Pages.
+A static news site summarizing the architecture, engineering, and construction (AEC) market in New York City, Atlanta, and the United States as a whole each month. Each has its own page, linked by the tabs at the top (New York, Atlanta, Nationwide). A Python script turns a plain-text report into site content, updates the ABI trend chart, and publishes the result to GitHub Pages.
 
 **Live:** https://btodder.github.io/NYC-AEC-Monthly-Report/
 
@@ -9,13 +9,19 @@ A static news site summarizing the architecture, engineering, and construction (
 Each page shows four sections, in this order:
 
 - **Key Takeaways**
-- **Filings & Permits**: new-building filings, proposed units, and completions for New York; Census Bureau housing permits for metro Atlanta
-- **ABI (Northeast)** or **ABI (South)**: the AIA Architecture Billings Index for the city's region, tracked in `abi_history.json` (New York) or `abi_history_atlanta.json` and charted on the site. The script calculates the trend line itself.
-- **Rates & Incentives**: financing rates and incentive programs
+- **Filings & Permits**: new-building filings, proposed units, and completions for New York; Census Bureau housing permits for metro Atlanta; Census Bureau housing permits and construction spending nationwide
+- **ABI (Northeast)**, **ABI (South)**, or **ABI (National)**: the AIA Architecture Billings Index for the page's region, tracked in that page's history file and charted on the site. The script calculates the "Trend" bullet itself.
+- **Rates & Incentives**: financing rates and incentive programs: 485-x for New York, tax allocation districts for Atlanta, federal programs nationwide
+
+### The national line
+
+The New York and Atlanta charts show the national ABI score as a blue line over the region's bars. It is read from `abi_history_national.json`, so it needs no extra text in the city reports. A month with no national score leaves a gap in the line.
+
+AIA publishes regional scores as three-month averages and the national score for a single month. The line therefore moves more than the bars, and a note under each chart says so.
 
 ## Report format
 
-A report goes to the Atlanta page if its file name or first line contains "Atlanta", such as `atlanta_aec_report_2026-12-22.txt`. Any other report goes to the New York page. Sections can use either bracket tags or bold headings:
+A report goes to the Atlanta page if its file name or first line contains "Atlanta", such as `atlanta_aec_report_2026-12-22.txt`. It goes to the Nationwide page if either contains "National" or "Nationwide", such as `national_aec_report_2026-12-22.txt`. Any other report goes to the New York page. Sections can use either bracket tags or bold headings:
 
 ```text
 NYC AEC Monthly Activity Report — Feb 2026
@@ -33,7 +39,7 @@ NYC AEC Monthly Activity Report — Feb 2026
 ...
 ```
 
-For Atlanta, write `ABI South` in place of `ABI Northeast`.
+In place of `ABI Northeast`, write `ABI South` for Atlanta and `ABI National` for the nationwide report.
 
 The ABI line must name the month the reading covers, which is usually the month before the report. The chart and trend use that month.
 
@@ -41,15 +47,16 @@ Lines starting with `-` or `•` become bullet lists. The sections can come in a
 
 ## Publishing a new report
 
-1. Create an `incoming_reports/` folder if it doesn't exist, and put the new `.txt` reports in it, one per city. You can publish one city without the other.
+1. Create an `incoming_reports/` folder if it doesn't exist, and put the new `.txt` reports in it, one per page. You can publish any of them without the others.
 2. Run:
    ```sh
    python update_site.py
    ```
 3. The script:
-   - picks the newest `.txt` for each city in `incoming_reports/` and parses it
-   - updates the matching sections in `index.html` or `atlanta.html` and the "Last Updated" date
-   - adds the ABI value to that city's history file and redraws the chart with the last twelve months (a month with no reading shows N/A) and the change since the previous reading
+   - picks the newest `.txt` for each page in `incoming_reports/` and parses it
+   - updates the matching sections in `index.html`, `atlanta.html`, or `national.html` and the "Last Updated" date
+   - adds the ABI value to that page's history file and redraws the chart with the last twelve months (a month with no reading shows N/A) and the change since the previous reading
+   - redraws the national line on the city charts whenever there is a new nationwide report, even if a city has no new report
    - opens an approval dialog where you can edit the commit message, then commits and pushes. **Cancel** aborts without pushing.
    - moves the reports to `archive/`, but only if the push succeeded
 
@@ -60,13 +67,14 @@ To update the pages and archive the reports without committing or pushing, run `
 ## Project structure
 
 ```
-index.html, atlanta.html               The New York and Atlanta pages
+index.html, atlanta.html, national.html   The New York, Atlanta, and Nationwide pages
 style.css, abi_chart.css               Styles
 update_site.py                         Parse → update HTML → commit/push → archive
 gui_utils.py                           Approval dialog (customtkinter, follows the Windows light/dark theme)
 verify_push.py                         Push confirmation dialog
 abi_history.json                       ABI Northeast readings by month
 abi_history_atlanta.json               ABI South readings by month
+abi_history_national.json              ABI National readings by month, also drawn as the line on the city charts
 archive/                               Processed reports
 ```
 
