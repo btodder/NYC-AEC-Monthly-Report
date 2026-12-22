@@ -23,5 +23,6 @@ National AEC Monthly Activity Report — Dec 22, 2026
 • Permits — [New Residential Construction, Nov 2026](https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf) (Census Bureau)
 • Construction spending — [Construction Spending, Oct 2026](https://www.census.gov/construction/c30/current/index.html) (Census Bureau)
 • ABI National — [ABI November 2026](https://www.aia.org/resource-center/abi-november-2026-architecture-firm-billings-decline-modestly-slower-pace) (AIA)
+• ABI National, previous two years — [Dec 2023 to Nov 2025 scores, each with its source](https://github.com/btodder/nyc-aec-monthly-report/blob/main/abi_history_national.json) (AIA/Deltek, as first published)
 • Fed rate — [Open Market Operations: target federal funds rate](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (Federal Reserve)
 • Opportunity Zones — [Opportunity Zones Designations for Over 6,500 Communities](https://home.treasury.gov/news/press-releases/sb0682) (US Treasury)

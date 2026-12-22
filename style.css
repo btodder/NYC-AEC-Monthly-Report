@@ -5,6 +5,8 @@
     --accent-color: #ff3300;
     /* Swiss Red */
     --national-color: #0b3d91;
+    --one-year-back-color: #1d4ed8;
+    --two-years-back-color: #b45309;
     --line-weight: 2px;
 
     /* Rhythm & Spacing */
@@ -375,6 +377,19 @@ footer #last-updated {
     stroke-width: 7px;
 }
 
+/* Nationwide page: one line for each earlier year. The older one is dashed, so color isn't the only difference. */
+.national-line.years-back-1 path {
+    stroke: var(--one-year-back-color);
+}
+
+.national-line.years-back-2 path {
+    stroke: var(--two-years-back-color);
+}
+
+.national-line.years-back-2 path:not(.national-dot) {
+    stroke-dasharray: 5 5;
+}
+
 .chart-legend {
     display: flex;
     flex-wrap: wrap;
@@ -401,6 +416,14 @@ footer #last-updated {
     width: 20px;
     height: 2px;
     background: var(--national-color);
+}
+
+.legend-line.years-back-1 {
+    background: var(--one-year-back-color);
+}
+
+.legend-line.years-back-2 {
+    background: repeating-linear-gradient(90deg, var(--two-years-back-color) 0 5px, transparent 5px 8px);
 }
 
 /* Narrow chart (phones, small tablets): twelve columns need smaller type and less padding */

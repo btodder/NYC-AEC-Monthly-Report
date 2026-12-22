@@ -1,6 +1,150 @@
 [
     {
         "month": "DEC",
+        "year": "2023",
+        "value": 45.4,
+        "source": "https://www.calculatedriskblog.com/2024/01/aia-architecture-firm-billings-remain.html"
+    },
+    {
+        "month": "JAN",
+        "year": "2024",
+        "value": 46.2,
+        "source": "https://www.calculatedriskblog.com/2024/02/aia-architecture-billings-index-reports.html"
+    },
+    {
+        "month": "FEB",
+        "year": "2024",
+        "value": 49.5,
+        "source": "https://www.calculatedriskblog.com/2024/03/aia-moderation-in-slowdown-in-business.html"
+    },
+    {
+        "month": "MAR",
+        "year": "2024",
+        "value": 43.6,
+        "source": "https://www.calculatedriskblog.com/2024/05/aia-architecture-billings-decline-in.html"
+    },
+    {
+        "month": "APR",
+        "year": "2024",
+        "value": 48.3,
+        "source": "https://www.calculatedriskblog.com/2024/05/aia-architecture-billings-decline-in.html"
+    },
+    {
+        "month": "MAY",
+        "year": "2024",
+        "value": 42.4,
+        "source": "https://www.calculatedriskblog.com/2024/07/aia-architecture-billings-declined-in.html"
+    },
+    {
+        "month": "JUN",
+        "year": "2024",
+        "value": 46.4,
+        "source": "https://www.calculatedriskblog.com/2024/07/aia-architecture-billings-declined-in.html"
+    },
+    {
+        "month": "JUL",
+        "year": "2024",
+        "value": 48.2,
+        "source": "https://www.calculatedriskblog.com/2024/09/aia-architecture-billings-declined-in.html"
+    },
+    {
+        "month": "AUG",
+        "year": "2024",
+        "value": 45.7,
+        "source": "https://www.calculatedriskblog.com/2024/09/aia-architecture-billings-declined-in.html"
+    },
+    {
+        "month": "SEP",
+        "year": "2024",
+        "value": 45.7,
+        "source": "https://www.calculatedriskblog.com/2024/10/aia-architecture-billings-declined-in.html"
+    },
+    {
+        "month": "OCT",
+        "year": "2024",
+        "value": 50.3,
+        "source": "https://www.aia.org/about-aia/press/business-conditions-remain-flat-architecture-firms-abi-data-shows"
+    },
+    {
+        "month": "NOV",
+        "year": "2024",
+        "value": 49.6,
+        "source": "https://www.aia.org/about-aia/press/business-conditions-remain-flat-architecture-firms-abi-data-shows"
+    },
+    {
+        "month": "DEC",
+        "year": "2024",
+        "value": 44.1,
+        "source": "https://www.calculatedriskblog.com/2025/01/aia-architecture-billings-end-year-on.html"
+    },
+    {
+        "month": "JAN",
+        "year": "2025",
+        "value": 45.6,
+        "source": "https://www.calculatedriskblog.com/2025/04/aia-business-conditions-at-architecture.html"
+    },
+    {
+        "month": "FEB",
+        "year": "2025",
+        "value": 45.5,
+        "source": "https://www.calculatedriskblog.com/2025/04/aia-business-conditions-at-architecture.html"
+    },
+    {
+        "month": "MAR",
+        "year": "2025",
+        "value": 44.1,
+        "source": "https://www.aia.org/about-aia/press/business-conditions-architecture-firms-continues-decline"
+    },
+    {
+        "month": "APR",
+        "year": "2025",
+        "value": 43.2,
+        "source": "https://www.aia.org/about-aia/press/business-conditions-architecture-firms-continues-decline"
+    },
+    {
+        "month": "MAY",
+        "year": "2025",
+        "value": 47.2,
+        "source": "https://www.calculatedriskblog.com/2025/06/aia-architecture-firm-billings.html"
+    },
+    {
+        "month": "JUN",
+        "year": "2025",
+        "value": 46.8,
+        "source": "https://www.calculatedriskblog.com/2025/07/aia-architecture-firm-billings-remain.html"
+    },
+    {
+        "month": "JUL",
+        "year": "2025",
+        "value": 46.2,
+        "source": "https://www.calculatedriskblog.com/2025/08/aia-business-at-architecture-firms.html"
+    },
+    {
+        "month": "AUG",
+        "year": "2025",
+        "value": 47.2,
+        "source": "https://www.calculatedriskblog.com/2025/09/aia-softness-persists-at-architecture.html"
+    },
+    {
+        "month": "SEP",
+        "year": "2025",
+        "value": 43.3,
+        "source": "https://www.calculatedriskblog.com/2025/11/aia-billings-continue-to-decline-at.html"
+    },
+    {
+        "month": "OCT",
+        "year": "2025",
+        "value": 47.6,
+        "source": "https://www.calculatedriskblog.com/2025/11/aia-billings-continue-to-decline-at.html"
+    },
+    {
+        "month": "NOV",
+        "year": "2025",
+        "value": 45.3,
+        "source": "https://www.calculatedriskblog.com/2025/12/aia-architecture-firm-billings-remain.html"
+    },
+    {
+        "month": "DEC",
         "year": "2025",
         "value": 47.1
     },

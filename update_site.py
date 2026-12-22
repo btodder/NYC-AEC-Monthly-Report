@@ -184,36 +184,45 @@ def load_abi_history(history_file):
     with open(history_file, 'r') as f:
         return json.load(f)
 
-def national_line_html(months, national, y_pct):
+def line_html(months, scores, y_pct, name, style='', years_back=0):
     """
-    Draw the national score over the bars. The SVG covers the columns exactly:
-    each month is 1 unit wide and the height is 100 units. A month with no
-    national reading leaves a gap in the line.
+    Draw national scores over the bars as a line. The SVG covers the columns exactly:
+    each month is 1 unit wide and the height is 100 units. With `years_back`, each
+    column shows the same month that many years earlier. A month with no reading
+    leaves a gap in the line.
     """
     path, dots, readings = [], [], []
     pen = 'M'
     for i, month in enumerate(months):
-        value = national.get(month_index(month))
+        value = scores.get(month_index(month) - 12 * years_back)
         if value is None:
             pen = 'M'
             continue
         x, y = i + 0.5, round(100 - y_pct(value), 2)
         path.append(f'{pen}{x} {y}')
         pen = 'L'
-        reading = f"{month['month']} {month['year']}: {value}"
+        reading = f"{month['month']} {int(month['year']) - years_back}: {value}"
         readings.append(reading)
         dots.append(f'<path class="national-dot" d="M{x} {y}h0"><title>National, {reading}</title></path>')
     if not readings:
         return ''
-    return (f'<svg class="national-line" viewBox="0 0 {len(months)} 100" preserveAspectRatio="none" '
-            f'role="img" aria-label="National score. {", ".join(readings)}">'
+    return (f'<svg class="{f"national-line {style}".strip()}" viewBox="0 0 {len(months)} 100" preserveAspectRatio="none" '
+            f'role="img" aria-label="{name}. {", ".join(readings)}">'
             f'<path d="{" ".join(path)}"/>{"".join(dots)}</svg>')
 
+def year_range(months, years_back=0):
+    """Name the period the chart covers, such as "Dec 2025 – Nov 2026"."""
+    first, last = (f"{m['month'].title()} {int(m['year']) - years_back}" for m in (months[0], months[-1]))
+    return f'{first} – {last}'
+
 def generate_abi_chart_html(city):
-    """Bars for the page's own region, plus the national line on the city pages."""
-    national = {}
-    if city is not CITIES['National']:
-        national = {month_index(e): e['value'] for e in load_abi_history(CITIES['National']['abi_history'])}
+    """
+    Bars for the page's own region. The city pages add a line for the national score;
+    the nationwide page adds a line for each of the previous two years.
+    """
+    is_national = city is CITIES['National']
+    national = {month_index(e): e['value'] for e in load_abi_history(CITIES['National']['abi_history'])}
+    years_back = [1, 2] if is_national else [0]
 
     # Run through the newest national month, even if the region has no reading for it yet
     months = last_months(load_abi_history(city['abi_history']), through=max(national, default=0))
@@ -221,7 +230,10 @@ def generate_abi_chart_html(city):
         return ""
 
     # Centered on 50. Widens past 40-60 when a reading would not fit.
-    values = [e['value'] for e in months] + [national.get(month_index(e)) for e in months]
+    def line_values(entry):
+        return [national.get(month_index(entry) - 12 * n) for n in years_back]
+
+    values = [v for e in months for v in [e['value'], *line_values(e)]]
     max_diff = max(abs(v - 50) for v in values if v is not None)
     half_range = max(10, math.ceil(max_diff * 1.25 / 5) * 5)
 
@@ -238,8 +250,8 @@ def generate_abi_chart_html(city):
         if i == 0 or label == 'JAN':
             label = f"{entry['year']}<br>{label}"
 
-        # Scores sit above the bar and the national line
-        top = max(y_pct(v) for v in (val, 50, national.get(month_index(entry))) if v is not None)
+        # Scores sit above the bar and the lines
+        top = max(y_pct(v) for v in (val, 50, *line_values(entry)) if v is not None)
 
         if val is None:
             mark = f'<div class="chart-value" style="bottom: {top}%;">N/A</div>'
@@ -256,13 +268,27 @@ def generate_abi_chart_html(city):
             <div class="chart-label">{label}</div>
         </div>''')
 
-    line = national_line_html(months, national, y_pct)
-    html_parts.append(f'{line}</div>')
-    if line:
+    if is_national:
+        bar_name = year_range(months)
+        # Oldest first, so the more recent year is drawn on top
+        lines = [
+            (line_html(months, national, y_pct, f'National score, {year_range(months, n)}', f'years-back-{n}', n),
+             f'years-back-{n}', year_range(months, n))
+            for n in reversed(years_back)
+        ]
+    else:
+        bar_name = f"{city['region']}, 3-month average"
+        lines = [(line_html(months, national, y_pct, 'National score'), '', 'National, single month')]
+    lines = [line for line in lines if line[0]]
+
+    html_parts.append(f'{"".join(svg for svg, _, _ in lines)}</div>')
+    if lines:
+        # Legend runs from the newest period to the oldest
+        entries = ''.join(f'''
+            <span><i class="{f"legend-line {style}".strip()}"></i>{name}</span>''' for _, style, name in reversed(lines))
         html_parts.append(f'''
         <div class="chart-legend">
-            <span><i class="legend-bar"></i>{city['region']}, 3-month average</span>
-            <span><i class="legend-line"></i>National, single month</span>
+            <span><i class="legend-bar"></i>{bar_name}</span>{entries}
         </div>''')
     return f'<!-- ABI chart -->{"".join(html_parts)}<!-- End ABI chart -->'
 
@@ -314,7 +340,9 @@ def update_html(sections, city, report_date_str=None):
 
     # Append Chart Explainer
     explainer_text = "Note: ABI is a diffusion index where 50 indicates stable conditions, >50 indicates growth, and <50 indicates contraction."
-    if city is not CITIES['National']:
+    if city is CITIES['National']:
+        explainer_text += " The lines show the same months one and two years earlier. AIA sometimes revises past scores, and later revisions are not shown."
+    else:
         explainer_text += " AIA publishes regional scores as three-month averages and the national score for a single month, so the national line moves more."
     full_abi_content += f'<p class="chart-explainer">{explainer_text}</p>'
     
