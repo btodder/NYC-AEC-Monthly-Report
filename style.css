@@ -109,6 +109,8 @@ section {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     gap: var(--spacing-unit);
+    /* Keep content directly under its heading when the neighboring section is taller */
+    align-content: start;
 }
 
 /* Tablet/Desktop adjustments */
