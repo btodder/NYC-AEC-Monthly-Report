@@ -153,12 +153,15 @@ def update_abi_history(abi_section_text, city):
 
     return history
 
-def last_months(history, count=12):
-    """Return the last `count` calendar months; a month with no reading has value None."""
+def last_months(history, count=12, through=0):
+    """
+    Return the last `count` calendar months, ending at the newest reading or at
+    month index `through` if that is later. A month with no reading has value None.
+    """
     if not history:
         return []
     by_month = {month_index(e): e for e in history}
-    end = max(by_month)
+    end = max(max(by_month), through)
     return [
         by_month.get(i, {"month": MONTHS[i % 12], "year": str(i // 12), "value": None})
         for i in range(end - count + 1, end + 1)
@@ -197,13 +200,14 @@ def national_line_html(months, national, y_pct):
 
 def generate_abi_chart_html(city):
     """Bars for the page's own region, plus the national line on the city pages."""
-    months = last_months(load_abi_history(city['abi_history']))
-    if not months:
-        return ""
-
     national = {}
     if city is not CITIES['National']:
         national = {month_index(e): e['value'] for e in load_abi_history(CITIES['National']['abi_history'])}
+
+    # Run through the newest national month, even if the region has no reading for it yet
+    months = last_months(load_abi_history(city['abi_history']), through=max(national, default=0))
+    if not months:
+        return ""
 
     # Centered on 50. Widens past 40-60 when a reading would not fit.
     values = [e['value'] for e in months] + [national.get(month_index(e)) for e in months]
@@ -223,13 +227,15 @@ def generate_abi_chart_html(city):
         if i == 0 or label == 'JAN':
             label = f"{entry['year']}<br>{label}"
 
+        # Scores sit above the bar and the national line
+        top = max(y_pct(v) for v in (val, 50, national.get(month_index(entry))) if v is not None)
+
         if val is None:
-            mark = '<div class="chart-value" style="bottom: 50%;">N/A</div>'
+            mark = f'<div class="chart-value" style="bottom: {top}%;">N/A</div>'
         else:
-            # Bars grow from the 50 line. The score sits above the bar and the national line.
+            # Bars grow from the 50 line
             bar_class = 'hatch-green' if val >= 50 else 'hatch-red'
             height = round(abs(y_pct(val) - 50), 2)
-            top = max(y_pct(v) for v in (val, 50, national.get(month_index(entry))) if v is not None)
             mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(val), 50)}%; height: {height}%;"></div>
             <div class="chart-value" style="bottom: {top}%;">{val}</div>'''
 

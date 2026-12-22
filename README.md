@@ -56,7 +56,7 @@ Lines starting with `-` or `•` become bullet lists. The sections can come in a
    - picks the newest `.txt` for each page in `incoming_reports/` and parses it
    - updates the matching sections in `index.html`, `atlanta.html`, or `national.html` and the "Last Updated" date
    - adds the ABI value to that page's history file and redraws the chart with the last twelve months (a month with no reading shows N/A) and the change since the previous reading
-   - redraws the national line on the city charts whenever there is a new nationwide report, even if a city has no new report
+   - redraws the national line on the city charts whenever there is a new nationwide report, even if a city has no new report (the region's bar for that month shows N/A until its score is added)
    - opens an approval dialog where you can edit the commit message, then commits and pushes. **Cancel** aborts without pushing.
    - moves the reports to `archive/`, but only if the push succeeded
 
