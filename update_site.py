@@ -1,3 +1,4 @@
+import argparse
 import os
 import glob
 import re
@@ -5,6 +6,7 @@ import shutil
 import subprocess
 from datetime import datetime
 import json
+import math
 import gui_utils
 
 # Configuration
@@ -84,61 +86,50 @@ def format_content_to_html(text):
         
     return '\n'.join(html_lines)
 
-def update_abi_history(report_date_str, abi_section_text):
+MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+def month_index(entry):
+    """Count months from year 0, so consecutive months differ by exactly 1."""
+    return int(entry['year']) * 12 + MONTHS.index(entry['month'])
+
+def update_abi_history(abi_section_text):
     """
-    Parses ABI value from text, updates abi_history.json, and returns list of history.
+    Reads "ABI Northeast — 47.5 (Nov 2026)" from the report, saves the value under
+    the month it measures (not the month of the report), and returns the history.
     """
-    # 1. Parse Value: "ABI Northeast — 45.1"
-    value_match = re.search(r'ABI Northeast — (\d+\.\d+)', abi_section_text)
-    if not value_match:
-        print("Warning: Could not parse ABI value from text.")
-        return []
-        
-    new_value = float(value_match.group(1))
-    
-    # 2. Parse Date: "JAN<br>2026" or similar from report_date_str
-    # report_date_str is like "JAN<br>2026"
-    if not report_date_str:
-        now = datetime.now()
-        month_str = now.strftime('%b').upper()
-        year_str = str(now.year)
-    else:
-        parts = report_date_str.split('<br>')
-        month_str = parts[0]
-        year_str = parts[1]
-        
+    history = load_abi_history()
+
+    match = re.search(r'ABI Northeast — (\d+(?:\.\d+)?)\s*\(([A-Za-z]{3})[a-z]*\.? (\d{4})\)', abi_section_text)
+    if not match or match.group(2).upper() not in MONTHS:
+        print('Warning: No "ABI Northeast — <value> (<Mon YYYY>)" line found. ABI history left unchanged.')
+        return history
+
     new_entry = {
-        "month": month_str,
-        "year": year_str,
-        "value": new_value
+        "month": match.group(2).upper(),
+        "year": match.group(3),
+        "value": float(match.group(1))
     }
-    
-    # 3. Load History
-    history = []
-    if os.path.exists(ABI_HISTORY_FILE):
-        try:
-            with open(ABI_HISTORY_FILE, 'r') as f:
-                history = json.load(f)
-        except:
-            history = []
-            
-    # 4. Append if not duplicate (by month/year)
-    # Check if this month/year already exists
-    exists = False
-    for entry in history:
-        if entry['month'] == month_str and entry['year'] == year_str:
-            entry['value'] = new_value # Update value if re-running
-            exists = True
-            break
-            
-    if not exists:
-        history.append(new_entry)
-        
-    # 5. Save History
+
+    # Replace any earlier value for the same month, then keep the list in date order
+    history = [e for e in history if month_index(e) != month_index(new_entry)]
+    history.append(new_entry)
+    history.sort(key=month_index)
+
     with open(ABI_HISTORY_FILE, 'w') as f:
         json.dump(history, f, indent=4)
-        
+
     return history
+
+def last_months(history, count=4):
+    """Return the last `count` calendar months; a month with no reading has value None."""
+    if not history:
+        return []
+    by_month = {month_index(e): e for e in history}
+    end = max(by_month)
+    return [
+        by_month.get(i, {"month": MONTHS[i % 12], "year": str(i // 12), "value": None})
+        for i in range(end - count + 1, end + 1)
+    ]
 
 def load_abi_history():
     if not os.path.exists(ABI_HISTORY_FILE):
@@ -151,8 +142,11 @@ def generate_abi_chart_html(history):
         return ""
 
     # Chart Configuration
-    min_y = 40
-    max_y = 60
+    # Centered on 50. Widens past 40-60 when a reading would not fit.
+    max_diff = max((abs(e['value'] - 50) for e in history if e['value'] is not None), default=0)
+    half_range = max(10, math.ceil(max_diff * 1.25 / 5) * 5)
+    min_y = 50 - half_range
+    max_y = 50 + half_range
     range_y = max_y - min_y
     baseline_y = 50
     # Calculate baseline position percentage (from bottom)
@@ -166,6 +160,15 @@ def generate_abi_chart_html(history):
         # Use 'month' for the chart label,fallback to 'date' for backward compatibility if needed (though we migrated)
         label = entry.get('month', entry.get('date', ''))
         
+        if val is None:
+            html_parts.append(f'''
+        <div class="chart-column">
+            <div class="chart-value" style="bottom: 50%; margin-bottom: 5px;">N/A</div>
+            <div class="chart-label">{label}</div>
+        </div>
+        ''')
+            continue
+
         # Calculate height and position
         is_positive = val >= baseline_y
         
@@ -221,13 +224,10 @@ def update_html(sections, report_date_str=None):
         html = f.read()
 
     # ABI Chart Injection
-    abi_history = []
-    if report_date_str:
-        abi_history = update_abi_history(report_date_str, sections['abi'])
+    abi_history = update_abi_history(sections['abi'])
     
     # Visualize only the last 4 months from the full history
-    chart_history_window = abi_history[-4:] if len(abi_history) > 4 else abi_history
-    chart_html = generate_abi_chart_html(chart_history_window)
+    chart_html = generate_abi_chart_html(last_months(abi_history))
     
     # Clean ABI text - Remove the specific data line that is now in the chart
     # Matches any line containing "ABI Northeast" and a number
@@ -335,7 +335,17 @@ def git_deploy():
         return False
 
 
+def archive_report(report_file):
+    filename = os.path.basename(report_file)
+    shutil.move(report_file, os.path.join(ARCHIVE_DIR, filename))
+    print(f"Moved {filename} to archive/.")
+
 def main():
+    parser = argparse.ArgumentParser(description="Publish the newest report in incoming_reports/.")
+    parser.add_argument('--no-push', action='store_true',
+                        help="update the page and archive the report, but leave git alone")
+    args = parser.parse_args()
+
     print("Checking for new reports...")
     latest_file = get_latest_report()
     
@@ -361,11 +371,11 @@ def main():
         update_html(sections, report_date_str)
         
         # Git operations
-        if git_deploy():
+        if args.no_push:
+            archive_report(latest_file)
+        elif git_deploy():
             # Archive file ONLY if deployment succeeded
-            filename = os.path.basename(latest_file)
-            shutil.move(latest_file, os.path.join(ARCHIVE_DIR, filename))
-            print(f"Moved {filename} to archive/.")
+            archive_report(latest_file)
         else:
             print("Skipping archive step due to deployment abort/failure.")
         
