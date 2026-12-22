@@ -13,14 +13,35 @@ import gui_utils
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INCOMING_DIR = os.path.join(BASE_DIR, 'incoming_reports')
 ARCHIVE_DIR = os.path.join(BASE_DIR, 'archive')
-INDEX_FILE = os.path.join(BASE_DIR, 'index.html')
-ABI_HISTORY_FILE = os.path.join(BASE_DIR, 'abi_history.json')
 
-def get_latest_report():
-    files = glob.glob(os.path.join(INCOMING_DIR, '*.txt'))
-    if not files:
-        return None
-    return max(files, key=os.path.getmtime)
+# One page per city. 'region' is the ABI region the city belongs to.
+CITIES = {
+    'New York': {
+        'page': os.path.join(BASE_DIR, 'index.html'),
+        'abi_history': os.path.join(BASE_DIR, 'abi_history.json'),
+        'region': 'Northeast',
+    },
+    'Atlanta': {
+        'page': os.path.join(BASE_DIR, 'atlanta.html'),
+        'abi_history': os.path.join(BASE_DIR, 'abi_history_atlanta.json'),
+        'region': 'South',
+    },
+}
+
+def city_of_report(file_path):
+    """Atlanta if the file name or the report's first line says so, otherwise New York."""
+    with open(file_path, 'r', encoding='utf-8') as f:
+        first_line = f.readline()
+    if 'atlanta' in (os.path.basename(file_path) + first_line).lower():
+        return 'Atlanta'
+    return 'New York'
+
+def get_latest_reports():
+    """Return the newest pending report for each city, as {city name: file path}."""
+    latest = {}
+    for path in sorted(glob.glob(os.path.join(INCOMING_DIR, '*.txt')), key=os.path.getmtime):
+        latest[city_of_report(path)] = path
+    return latest
 
 def parse_report(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
@@ -31,7 +52,7 @@ def parse_report(file_path):
     # Headers regex patterns
     # Support both [HEADER] and **Header** formats
     h_filings = r'(?:\[FILINGS\]|\*\*Filings & Permits\*\*)'
-    h_abi = r'(?:\[ABI\]|\*\*ABI \(Northeast\)\*\*)'
+    h_abi = r'(?:\[ABI\]|\*\*ABI \((?:Northeast|South)\)\*\*)'
     h_rates = r'(?:\[RATES\]|\*\*Rates & Incentives\*\*)'
     h_takeaways = r'(?:\[TAKEAWAYS\]|\*\*Key Takeaways\*\*)'
     
@@ -73,7 +94,7 @@ def format_content_to_html(text):
                 in_list = True
             clean_line = line.lstrip('•- ').strip()
             # Bolt specific key phrases
-            clean_line = re.sub(r'(ABI Northeast — \d+\.\d+)', r'<strong>\1</strong>', clean_line)
+            clean_line = re.sub(r'(ABI (?:Northeast|South) — \d+\.\d+)', r'<strong>\1</strong>', clean_line)
             html_lines.append(f'<li>{clean_line}</li>')
         else:
             if in_list:
@@ -92,16 +113,17 @@ def month_index(entry):
     """Count months from year 0, so consecutive months differ by exactly 1."""
     return int(entry['year']) * 12 + MONTHS.index(entry['month'])
 
-def update_abi_history(abi_section_text):
+def update_abi_history(abi_section_text, city):
     """
-    Reads "ABI Northeast — 47.5 (Nov 2026)" from the report, saves the value under
+    Reads "ABI <region> — 47.5 (Nov 2026)" from the report, saves the value under
     the month it measures (not the month of the report), and returns the history.
     """
-    history = load_abi_history()
+    region = city['region']
+    history = load_abi_history(city['abi_history'])
 
-    match = re.search(r'ABI Northeast — (\d+(?:\.\d+)?)\s*\(([A-Za-z]{3})[a-z]*\.? (\d{4})\)', abi_section_text)
+    match = re.search(rf'ABI {region} — (\d+(?:\.\d+)?)\s*\(([A-Za-z]{{3}})[a-z]*\.? (\d{{4}})\)', abi_section_text)
     if not match or match.group(2).upper() not in MONTHS:
-        print('Warning: No "ABI Northeast — <value> (<Mon YYYY>)" line found. ABI history left unchanged.')
+        print(f'Warning: No "ABI {region} — <value> (<Mon YYYY>)" line found. ABI history left unchanged.')
         return history
 
     new_entry = {
@@ -115,7 +137,7 @@ def update_abi_history(abi_section_text):
     history.append(new_entry)
     history.sort(key=month_index)
 
-    with open(ABI_HISTORY_FILE, 'w') as f:
+    with open(city['abi_history'], 'w') as f:
         json.dump(history, f, indent=4)
 
     return history
@@ -131,10 +153,10 @@ def last_months(history, count=4):
         for i in range(end - count + 1, end + 1)
     ]
 
-def load_abi_history():
-    if not os.path.exists(ABI_HISTORY_FILE):
+def load_abi_history(history_file):
+    if not os.path.exists(history_file):
         return []
-    with open(ABI_HISTORY_FILE, 'r') as f:
+    with open(history_file, 'r') as f:
         return json.load(f)
 
 def generate_abi_chart_html(history):
@@ -219,19 +241,20 @@ def generate_abi_chart_html(history):
     html_parts.append('</div>')
     return "".join(html_parts)
 
-def update_html(sections, report_date_str=None):
-    with open(INDEX_FILE, 'r', encoding='utf-8') as f:
+def update_html(sections, city, report_date_str=None):
+    region = city['region']
+    with open(city['page'], 'r', encoding='utf-8') as f:
         html = f.read()
 
     # ABI Chart Injection
-    abi_history = update_abi_history(sections['abi'])
+    abi_history = update_abi_history(sections['abi'], city)
     
     # Visualize only the last 4 months from the full history
     chart_html = generate_abi_chart_html(last_months(abi_history))
     
     # Clean ABI text - Remove the specific data line that is now in the chart
-    # Matches any line containing "ABI Northeast" and a number
-    cleaned_abi_text = re.sub(r'(?m)^.*?ABI Northeast.*?\d+.*(?:\r?\n)?', '', sections['abi'], flags=re.IGNORECASE)
+    # Matches any line containing "ABI <region>" and a number
+    cleaned_abi_text = re.sub(rf'(?m)^.*?ABI {region}.*?\d+.*(?:\r?\n)?', '', sections['abi'], flags=re.IGNORECASE)
     
     # Remove existing manual Trend line to replace with verified calculation
     cleaned_abi_text = re.sub(r'(?m)^.*?Trend.*(?:\r?\n)?', '', cleaned_abi_text, flags=re.IGNORECASE)
@@ -261,9 +284,9 @@ def update_html(sections, report_date_str=None):
     
     # Construct Full ABI Section HTML
     abi_section_html = f'''
-        <!-- Section 2: ABI (Northeast) -->
+        <!-- Section 2: ABI ({region}) -->
         <section class="abi">
-            <h2>02. ABI (Northeast)</h2>
+            <h2>02. ABI ({region})</h2>
             <div id="abi-content" class="content-block">{full_abi_content}</div>
         </section>
         '''
@@ -279,7 +302,7 @@ def update_html(sections, report_date_str=None):
     # Robust Replacement for ABI Section
     # Matches everything from <!-- Section 2: ... --> to just before <!-- Section 3: ... -->
     # This ensures we replace the ENTIRE block structure, avoiding nested div issues
-    abi_pattern = r'(<!-- Section 2: ABI \(Northeast\) -->.*?)(?=<!-- Section 3:)'
+    abi_pattern = rf'(<!-- Section 2: ABI \({region}\) -->.*?)(?=<!-- Section 3:)'
     html = re.sub(abi_pattern, abi_section_html.strip() + '\n\n        ', html, flags=re.DOTALL)
     
     html = replace_section(html, 'rates-content', format_content_to_html(sections['rates']))
@@ -296,10 +319,10 @@ def update_html(sections, report_date_str=None):
     if report_date_str:
          html = re.sub(r'(<div id="report-month">).*?(</div>)', f'\\1{report_date_str}\\2', html, flags=re.DOTALL)
 
-    with open(INDEX_FILE, 'w', encoding='utf-8') as f:
+    with open(city['page'], 'w', encoding='utf-8') as f:
         f.write(html)
     
-    print(f"Updated index.html with new content at {timestamp}")
+    print(f"Updated {os.path.basename(city['page'])} with new content at {timestamp}")
 
 def git_deploy():
     try:
@@ -341,41 +364,41 @@ def archive_report(report_file):
     print(f"Moved {filename} to archive/.")
 
 def main():
-    parser = argparse.ArgumentParser(description="Publish the newest report in incoming_reports/.")
+    parser = argparse.ArgumentParser(description="Publish the newest report for each city in incoming_reports/.")
     parser.add_argument('--no-push', action='store_true',
-                        help="update the page and archive the report, but leave git alone")
+                        help="update the pages and archive the reports, but leave git alone")
     args = parser.parse_args()
 
     print("Checking for new reports...")
-    latest_file = get_latest_report()
+    latest_files = get_latest_reports()
     
-    if not latest_file:
+    if not latest_files:
         print("No new reports found in incoming_reports/.")
         return
 
-    print(f"Processing report: {latest_file}")
     try:
-        sections = parse_report(latest_file)
-        
-        # Extract date from filename
-        basename = os.path.basename(latest_file)
-        report_date_str = None
-        date_match = re.search(r'(\d{4}-\d{2}-\d{2})', basename)
-        if date_match:
-            try:
-                dt = datetime.strptime(date_match.group(1), '%Y-%m-%d')
-                report_date_str = f"{dt.strftime('%b').upper()}<br>{dt.strftime('%Y')}"
-            except ValueError:
-                pass
+        for city_name, report_file in latest_files.items():
+            print(f"Processing {city_name} report: {report_file}")
+            sections = parse_report(report_file)
+            
+            # Extract date from filename
+            basename = os.path.basename(report_file)
+            report_date_str = None
+            date_match = re.search(r'(\d{4}-\d{2}-\d{2})', basename)
+            if date_match:
+                try:
+                    dt = datetime.strptime(date_match.group(1), '%Y-%m-%d')
+                    report_date_str = f"{dt.strftime('%b').upper()}<br>{dt.strftime('%Y')}"
+                except ValueError:
+                    pass
 
-        update_html(sections, report_date_str)
+            update_html(sections, CITIES[city_name], report_date_str)
         
-        # Git operations
-        if args.no_push:
-            archive_report(latest_file)
-        elif git_deploy():
-            # Archive file ONLY if deployment succeeded
-            archive_report(latest_file)
+        # Git operations: one commit covers every city updated above
+        if args.no_push or git_deploy():
+            # Archive files ONLY if deployment succeeded (or was skipped on purpose)
+            for report_file in latest_files.values():
+                archive_report(report_file)
         else:
             print("Skipping archive step due to deployment abort/failure.")
         

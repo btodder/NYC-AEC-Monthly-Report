@@ -37,6 +37,32 @@ body {
     grid-gap: var(--spacing-unit);
 }
 
+/* City tabs */
+.city-tabs {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--spacing-unit);
+}
+
+.city-tabs a {
+    padding: 0.5rem 0;
+    border-bottom: 4px solid transparent;
+    color: var(--text-color);
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.city-tabs a:hover,
+.city-tabs a[aria-current="page"] {
+    border-bottom-color: var(--accent-color);
+}
+
+.city-tabs a:focus-visible {
+    outline: var(--line-weight) solid var(--text-color);
+    outline-offset: 4px;
+}
+
 /* Header */
 header {
     grid-column: 1 / -1;
@@ -65,6 +91,15 @@ h1 {
     line-height: 0.9;
     text-transform: uppercase;
     text-align: right;
+}
+
+/* Phones: shrink the title and month so they fit side by side */
+@media (max-width: 767px) {
+    h1,
+    #report-month {
+        font-size: clamp(1.5rem, 8vw, 4rem);
+        letter-spacing: -1px;
+    }
 }
 
 /* Sections */
