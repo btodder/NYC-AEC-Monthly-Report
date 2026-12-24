@@ -1,0 +1,74 @@
+[
+    {
+        "quarter": "Q4",
+        "year": "2023",
+        "value": 10,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/rics-global-construction-monitor-q4-2023.pdf"
+    },
+    {
+        "quarter": "Q1",
+        "year": "2024",
+        "value": 15,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/Q1-2024-Global-Construction-Monitor.pdf"
+    },
+    {
+        "quarter": "Q2",
+        "year": "2024",
+        "value": 15,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/Headline-report-Q2-2024-GCM.pdf"
+    },
+    {
+        "quarter": "Q3",
+        "year": "2024",
+        "value": 8,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Q3-2024-RICS-GCM-headline-report.pdf"
+    },
+    {
+        "quarter": "Q4",
+        "year": "2024",
+        "value": 17,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Q4-2024-GCM-final.pdf"
+    },
+    {
+        "quarter": "Q1",
+        "year": "2025",
+        "value": 9,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/Q1-2025-RICS-Global-Construction-Monitor.pdf"
+    },
+    {
+        "quarter": "Q2",
+        "year": "2025",
+        "value": 5,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/Q2-2025-RICS-Global-Construction-Monitor.pdf"
+    },
+    {
+        "quarter": "Q3",
+        "year": "2025",
+        "value": 12,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/global-construction-monitors/RICS-Global-Construction-Monitor-Q3-2025.pdf"
+    },
+    {
+        "quarter": "Q4",
+        "year": "2025",
+        "value": 7,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Q4-2025-Global-Construction-Monitor.pdf"
+    },
+    {
+        "quarter": "Q1",
+        "year": "2026",
+        "value": 8,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Q1-2026-GCM.pdf"
+    },
+    {
+        "quarter": "Q2",
+        "year": "2026",
+        "value": 13,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Q2-2026-GCM.pdf"
+    },
+    {
+        "quarter": "Q3",
+        "year": "2026",
+        "value": 4,
+        "source": "https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Headline-report-Q3-2026-GCM.pdf"
+    }
+]
