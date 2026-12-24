@@ -104,9 +104,15 @@ h1 {
         letter-spacing: -1px;
     }
 
+    /* Four tabs fit on one line from 360px up; below that they wrap between names */
     .city-tabs {
-        gap: 1rem;
-        font-size: clamp(0.75rem, 4vw, 1rem);
+        flex-wrap: wrap;
+        gap: 0 0.75rem;
+        font-size: clamp(0.75rem, 3.3vw, 1rem);
+    }
+
+    .city-tabs a {
+        white-space: nowrap;
     }
 }
 

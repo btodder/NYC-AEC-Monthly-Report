@@ -17,6 +17,7 @@ ARCHIVE_DIR = os.path.join(BASE_DIR, 'archive')
 
 # One page per tab. 'region' is the ABI region the page reports.
 # National comes first so its new score is saved before the city charts draw it.
+# Global has no ABI, so it has no 'region': section 3 uses the quarterly RICS sentiment index.
 CITIES = {
     'National': {
         'page': os.path.join(BASE_DIR, 'national.html'),
@@ -33,17 +34,23 @@ CITIES = {
         'abi_history': os.path.join(BASE_DIR, 'abi_history_atlanta.json'),
         'region': 'South',
     },
+    'Global': {
+        'page': os.path.join(BASE_DIR, 'global.html'),
+        'sentiment_history': os.path.join(BASE_DIR, 'rics_history_global.json'),
+    },
 }
 
-REGIONS = '|'.join(city['region'] for city in CITIES.values())
+REGIONS = '|'.join(city['region'] for city in CITIES.values() if 'region' in city)
 
 def city_of_report(file_path):
-    """Atlanta or National if the file name or the report's first line says so, otherwise New York."""
+    """Atlanta, Global or National if the file name or the report's first line says so, otherwise New York."""
     with open(file_path, 'r', encoding='utf-8') as f:
         first_line = f.readline()
     name = f'{os.path.basename(file_path)} {first_line}'.lower()
     if 'atlanta' in name:
         return 'Atlanta'
+    if re.search(r'(?<![a-z])global(?![a-z])', name):
+        return 'Global'
     if re.search(r'(?<![a-z])(?:national|nationwide)', name):
         return 'National'
     return 'New York'
@@ -63,9 +70,10 @@ def parse_report(file_path):
     
     # Headers regex patterns
     # Support both [HEADER] and **Header** formats
-    h_filings = r'(?:\[FILINGS\]|\*\*Filings & Permits\*\*)'
-    h_abi = rf'(?:\[ABI\]|\*\*ABI \((?:{REGIONS})\)\*\*)'
-    h_rates = r'(?:\[RATES\]|\*\*Rates & Incentives\*\*)'
+    # The Global report's names for sections 2, 3 and 4 are accepted too
+    h_filings = r'(?:\[FILINGS\]|\[ACTIVITY\]|\*\*Filings & Permits\*\*|\*\*Construction Activity\*\*)'
+    h_abi = rf'(?:\[ABI\]|\[SENTIMENT\]|\*\*ABI \((?:{REGIONS})\)\*\*|\*\*Construction Sentiment\*\*)'
+    h_rates = r'(?:\[RATES\]|\*\*Rates & Incentives\*\*|\*\*Interest Rates\*\*)'
     h_takeaways = r'(?:\[TAKEAWAYS\]|\*\*Key Takeaways\*\*)'
     h_sources = r'(?:\[SOURCES\]|\*\*Sources\*\*)'
     
@@ -215,6 +223,21 @@ def year_range(months, years_back=0):
     first, last = (f"{m['month'].title()} {int(m['year']) - years_back}" for m in (months[0], months[-1]))
     return f'{first} – {last}'
 
+def chart_column_html(value, text, label, y_pct, midline, top):
+    """One column of a chart: a bar growing from the midline, its score at height `top`, and its label."""
+    if value is None:
+        mark = f'<div class="chart-value" style="bottom: {top}%;">N/A</div>'
+    else:
+        bar_class = 'hatch-green' if value >= midline else 'hatch-red'
+        height = round(abs(y_pct(value) - 50), 2)
+        mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(value), 50)}%; height: {height}%;"></div>
+            <div class="chart-value" style="bottom: {top}%;">{text}</div>'''
+    return f'''
+        <div class="chart-column">
+            {mark}
+            <div class="chart-label">{label}</div>
+        </div>'''
+
 def generate_abi_chart_html(city):
     """
     Bars for the page's own region. The city pages add a line for the national score;
@@ -253,20 +276,7 @@ def generate_abi_chart_html(city):
         # Scores sit above the bar and the lines
         top = max(y_pct(v) for v in (val, 50, *line_values(entry)) if v is not None)
 
-        if val is None:
-            mark = f'<div class="chart-value" style="bottom: {top}%;">N/A</div>'
-        else:
-            # Bars grow from the 50 line
-            bar_class = 'hatch-green' if val >= 50 else 'hatch-red'
-            height = round(abs(y_pct(val) - 50), 2)
-            mark = f'''<div class="chart-bar {bar_class}" style="bottom: {min(y_pct(val), 50)}%; height: {height}%;"></div>
-            <div class="chart-value" style="bottom: {top}%;">{val}</div>'''
-
-        html_parts.append(f'''
-        <div class="chart-column">
-            {mark}
-            <div class="chart-label">{label}</div>
-        </div>''')
+        html_parts.append(chart_column_html(val, val, label, y_pct, 50, top))
 
     if is_national:
         bar_name = year_range(months)
@@ -292,6 +302,74 @@ def generate_abi_chart_html(city):
         </div>''')
     return f'<!-- ABI chart -->{"".join(html_parts)}<!-- End ABI chart -->'
 
+def quarter_index(entry):
+    """Count quarters from year 0, so consecutive quarters differ by exactly 1."""
+    return int(entry['year']) * 4 + int(entry['quarter'][1]) - 1
+
+def update_sentiment_history(section_text, history_file):
+    """
+    Reads "RICS Global — +4 (Q3 2026)" from the report, saves the value under that
+    quarter, and returns the history. A quarter already saved keeps its source link.
+    """
+    history = load_abi_history(history_file)
+    match = re.search(r'RICS Global — ([+\-−]?\d+)\s*\((Q[1-4]) (\d{4})\)', section_text)
+    if not match:
+        print('Warning: No "RICS Global — <value> (Q<n> <YYYY>)" line found. Sentiment history left unchanged.')
+        return history
+
+    new_entry = {"quarter": match.group(2), "year": match.group(3)}
+    saved = {quarter_index(e): e for e in history}
+    index = quarter_index(new_entry)
+    saved[index] = {**new_entry, **saved.get(index, {}), "value": int(match.group(1).replace('−', '-'))}
+    history = [saved[i] for i in sorted(saved)]
+
+    with open(history_file, 'w') as f:
+        json.dump(history, f, indent=4)
+    return history
+
+def generate_sentiment_chart_html(history, count=12):
+    """Bars centered on 0 for the last `count` quarters. A quarter with no reading shows N/A."""
+    if not history:
+        return ""
+    by_quarter = {quarter_index(e): e['value'] for e in history}
+    end = max(by_quarter)
+    quarters = range(end - count + 1, end + 1)
+
+    # Widens past -20 to 20 when a reading would not fit
+    max_diff = max(abs(by_quarter[q]) for q in quarters if q in by_quarter)
+    half_range = max(20, math.ceil(max_diff * 1.25 / 5) * 5)
+
+    def y_pct(value):
+        return round((value + half_range) / (2 * half_range) * 100, 2)
+
+    columns = []
+    for i, q in enumerate(quarters):
+        value = by_quarter.get(q)
+        label = f'Q{q % 4 + 1}'
+        # Show the year above the first quarter and above each Q1
+        if i == 0 or q % 4 == 0:
+            label = f'{q // 4}<br>{label}'
+        text = '0' if value == 0 else f'{value or 0:+d}'
+        columns.append(chart_column_html(value, text, label, y_pct, 0, y_pct(max(value or 0, 0))))
+    return ('<!-- Sentiment chart --><div class="abi-chart-container"><div class="chart-baseline" style="bottom: 50%;"></div>'
+            f'{"".join(columns)}</div><!-- End sentiment chart -->')
+
+def sentiment_content_html(section_text, city):
+    """Section 3 of the Global page: chart, calculated trend, the report's other bullets, and a note."""
+    history = update_sentiment_history(section_text, city['sentiment_history'])
+    # The score is in the chart, and the trend is calculated here
+    text = re.sub(r'(?m)^.*?(?:RICS Global —|Trend —).*(?:\r?\n)?', '', section_text).strip()
+    if len(history) >= 2:
+        prev, curr = history[-2:]
+        diff = curr['value'] - prev['value']
+        direction = 'UP' if diff > 0 else 'DOWN' if diff < 0 else 'STABLE'
+        text = f"• Trend — {direction} ({diff:+d} pts from {prev['quarter']} {prev['year']})\n{text}"
+    note = ('Note: There is no worldwide ABI. This is the Construction Sentiment Index from the RICS Global Construction Monitor, '
+            'a quarterly survey of construction professionals. Above 0 indicates growth and below 0 indicates contraction, '
+            'so its scores cannot be compared with ABI scores, which center on 50. '
+            'Scores are shown as first published. RICS called it the Construction Activity Index until 2024.')
+    return f'{generate_sentiment_chart_html(history)}{format_content_to_html(text)}<p class="chart-explainer">{note}</p>'
+
 def redraw_chart(city):
     """Redraw a page's chart from the saved scores, leaving the rest of the page alone."""
     with open(city['page'], 'r', encoding='utf-8') as f:
@@ -301,20 +379,19 @@ def redraw_chart(city):
     with open(city['page'], 'w', encoding='utf-8') as f:
         f.write(html)
 
-def update_html(sections, city, report_date_str=None):
+def abi_content_html(section_text, city):
+    """Section 3 of the other pages: chart, calculated trend, the report's other bullets, and a note."""
     region = city['region']
-    with open(city['page'], 'r', encoding='utf-8') as f:
-        html = f.read()
 
     # ABI Chart Injection
-    abi_history = update_abi_history(sections['abi'], city)
+    abi_history = update_abi_history(section_text, city)
     
     # Visualize only the last 12 months from the full history
     chart_html = generate_abi_chart_html(city)
     
     # Clean ABI text - Remove the specific data line that is now in the chart
     # Matches any line containing "ABI <region>" and a number
-    cleaned_abi_text = re.sub(rf'(?m)^.*?ABI {region}.*?\d+.*(?:\r?\n)?', '', sections['abi'], flags=re.IGNORECASE)
+    cleaned_abi_text = re.sub(rf'(?m)^.*?ABI {region}.*?\d+.*(?:\r?\n)?', '', section_text, flags=re.IGNORECASE)
     
     # Remove existing manual Trend line to replace with verified calculation
     cleaned_abi_text = re.sub(r'(?m)^.*?Trend.*(?:\r?\n)?', '', cleaned_abi_text, flags=re.IGNORECASE)
@@ -345,12 +422,24 @@ def update_html(sections, city, report_date_str=None):
     else:
         explainer_text += " AIA publishes regional scores as three-month averages and the national score for a single month, so the national line moves more."
     full_abi_content += f'<p class="chart-explainer">{explainer_text}</p>'
-    
+    return full_abi_content
+
+def update_html(sections, city, report_date_str=None):
+    with open(city['page'], 'r', encoding='utf-8') as f:
+        html = f.read()
+
+    if 'region' in city:
+        section_name = f"ABI ({city['region']})"
+        full_abi_content = abi_content_html(sections['abi'], city)
+    else:
+        section_name = 'Construction Sentiment'
+        full_abi_content = sentiment_content_html(sections['abi'], city)
+
     # Construct Full ABI Section HTML
     abi_section_html = f'''
-        <!-- Section 3: ABI ({region}) -->
+        <!-- Section 3: {section_name} -->
         <section class="abi">
-            <h2>03. ABI ({region})</h2>
+            <h2>03. {section_name}</h2>
             <div id="abi-content" class="content-block">{full_abi_content}</div>
         </section>
         '''
@@ -366,7 +455,7 @@ def update_html(sections, city, report_date_str=None):
     # Robust Replacement for ABI Section
     # Matches everything from <!-- Section 3: ... --> to just before <!-- Section 4: ... -->
     # This ensures we replace the ENTIRE block structure, avoiding nested div issues
-    abi_pattern = rf'(<!-- Section 3: ABI \({region}\) -->.*?)(?=<!-- Section 4:)'
+    abi_pattern = rf'(<!-- Section 3: {re.escape(section_name)} -->.*?)(?=<!-- Section 4:)'
     html = re.sub(abi_pattern, abi_section_html.strip() + '\n\n        ', html, flags=re.DOTALL)
     
     html = replace_section(html, 'rates-content', format_content_to_html(sections['rates']))
@@ -462,7 +551,7 @@ def main():
         # A new national score also belongs on the charts of cities with no new report
         if 'National' in latest_files:
             for city_name, city in CITIES.items():
-                if city_name not in latest_files:
+                if city_name not in latest_files and 'region' in city:
                     redraw_chart(city)
         
         # Git operations: one commit covers every page updated above

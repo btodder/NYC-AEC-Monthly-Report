@@ -1,0 +1,35 @@
+Global AEC Monthly Activity Report — Dec 24, 2026
+
+[ACTIVITY]
+• European Union, Oct 2026: construction output -0.4% MoM, -2.7% YoY (Eurostat)
+• China, Jan-Nov 2026: 6.08 trillion yuan invested in real estate development (-22.1% YoY), and floor space newly started was down 24.8% YoY (National Bureau of Statistics of China)
+• Japan, Oct 2026: 64,695 housing starts (-10.0% YoY) (Japan's land ministry, MLIT)
+• United States, Nov 2026: 1,191,000 housing units permitted, annual rate (-8% MoM, -16% YoY) (Census Bureau)
+
+[SENTIMENT]
+• RICS Global — +4 (Q3 2026)
+• By region, Q3 2026: Americas +17 (from +29 in Q2), Middle East and Africa +16 (from +19), Europe +5 (from +17), Asia Pacific -9 (from -2) (RICS)
+• By type of work, Q3 2026: a net 15% of respondents reported rising infrastructure workloads, while a net 4% reported falling private non-residential workloads and a net 13% falling private residential workloads (RICS)
+
+[RATES]
+• United States — 4.00%-4.25%, raised 0.25 points on Dec 9, 2026 (Federal Reserve)
+• Euro area — 2.75% deposit rate, raised 0.25 points effective Dec 23, 2026 (European Central Bank)
+• Japan — Around 1.5%, raised effective Dec 21, 2026 (Bank of Japan)
+• China — 3.0% one-year and 3.5% five-year loan prime rates, unchanged since May 2025 (People's Bank of China, via Anadolu Agency)
+
+[TAKEAWAYS]
+• Construction sentiment worldwide fell to +4 in the third quarter of 2026, from +13 in the second quarter and +12 a year earlier. All four world regions declined, and Asia Pacific was the only one below zero
+• Housing measures are down from a year earlier in China, the United States, and Japan: residential investment by 21.9%, units permitted by 16%, and housing starts by 10.0%
+• The U.S., euro area, and Japanese central banks all raised interest rates in December, while China's lending rates did not change
+
+[SOURCES]
+• European Union — [Production in construction, Oct 2026](https://ec.europa.eu/eurostat/web/products-euro-indicators/w/4-18122026-ap) (Eurostat)
+• China, construction — [Investment in Real Estate Development, Jan-Nov 2026](https://www.stats.gov.cn/english/PressRelease/202612/t20261217_1966111.html) (National Bureau of Statistics of China)
+• Japan, construction — [Building starts, Oct 2026, in Japanese](https://www.mlit.go.jp/report/press/content/kencha810.pdf) (MLIT)
+• United States, construction — [New Residential Construction, Nov 2026](https://www.census.gov/construction/nrc/pdf/newresconst_202611.pdf) (Census Bureau)
+• Construction sentiment — [Global Construction Monitor, Q3 2026](https://www.rics.org/content/dam/ricsglobal/documents/market-surveys/Headline-report-Q3-2026-GCM.pdf) (RICS)
+• Construction sentiment, earlier quarters — [Q4 2023 to Q2 2026 scores, each with its source](https://github.com/btodder/nyc-aec-monthly-report/blob/main/rics_history_global.json) (RICS)
+• Federal Reserve rate — [Open Market Operations: target federal funds rate](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (Federal Reserve)
+• Euro area rate — [Monetary policy decisions, Dec 17, 2026](https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html) (European Central Bank)
+• Japan rate — [Change in the Guideline for Money Market Operations, Dec 18, 2026](https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf) (Bank of Japan)
+• China rates — [China holds benchmark lending rates steady for 19th straight month](https://aa.com.tr/en/economy/china-holds-benchmark-lending-rates-steady-for-19th-straight-month/4165506) (Anadolu Agency)
