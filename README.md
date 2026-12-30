@@ -106,7 +106,7 @@ archive/                               Processed reports
 ## Requirements
 
 - Python 3.10+
-- `customtkinter` (`pip install customtkinter`) for the approval dialog. The dialog is tuned for Windows (DPI scaling, theme detection).
+- `customtkinter` for the approval dialog (`pip install -r requirements.txt`, which installs it on Windows). The dialog is tuned for Windows (DPI scaling, theme detection).
 - Git with push access to this repo
 
 > **Note:** If `tkinter`/`customtkinter` can't be imported (headless machines, Codespaces), the approval step **auto-approves** and pushes without asking.

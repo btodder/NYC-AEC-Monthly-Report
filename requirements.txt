@@ -1,0 +1,4 @@
+# gui_utils.py draws the publish confirmation window with this. Without it the
+# scripts publish without asking. Windows only: the window is built for Windows,
+# and elsewhere (dev container, automation) the headless path is kept.
+customtkinter>=5.2; sys_platform == "win32"
